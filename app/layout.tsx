@@ -5,6 +5,7 @@ import TopNav from "@/components/TopNav";
 import BottomNav from "@/components/BottomNav";
 import { CartProvider } from "@/context/CartContext";
 import CartBar from "@/components/CartBar";
+import CartSpacer from "@/components/CartSpacer";
 
 export const metadata: Metadata = {
   title: "Blinkit Clone",
@@ -21,9 +22,9 @@ export default function RootLayout({
       <body className="font-sans antialiased text-gray-900 bg-gray-50">
         <CartProvider>
           <TopNav />
-          <main className="pt-20 pb-32 min-h-screen">
-            {/* Added extra padding-bottom (pb-32) to prevent content being hidden behind fixed bottom panel */}
+          <main className="pt-20 pb-4 min-h-screen">
             {children}
+            <CartSpacer />
           </main>
           <BottomNav />
           <CartBar />

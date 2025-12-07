@@ -1,119 +1,69 @@
 "use client";
 
-import React, {
-    createContext,
-    useContext,
-    useReducer,
-    ReactNode,
-} from "react";
+import React, { createContext, useContext, useState } from "react";
 
-export type CartItem = {
-    id: string;
-    name: string;
-    price: number;
-    quantity: number;
-};
+export const CartContext = createContext<any>(null);
 
-type CartState = {
-    items: CartItem[];
-};
+export function CartProvider({ children }: { children: React.ReactNode }) {
+    const [cart, setCart] = useState<any[]>([]);
 
-type CartAction =
-    | {
-        type: "ADD_ITEM";
-        payload: { id: string; name: string; price: number; quantity: number };
-    }
-    | { type: "UPDATE_QTY"; payload: { id: string; quantity: number } }
-    | { type: "CLEAR" };
+    function addToCart(product: any) {
+        setCart((prevCart) => {
+            const exists = prevCart.find((item) => item.id === product.id);
 
-type CartContextValue = {
-    items: CartItem[];
-    subtotal: number;
-    addItem: (item: { id: string; name: string; price: number }, quantity?: number) => void;
-    updateQuantity: (id: string, quantity: number) => void;
-    clear: () => void;
-};
-
-const CartContext = createContext<CartContextValue | null>(null);
-
-function cartReducer(state: CartState, action: CartAction): CartState {
-    switch (action.type) {
-        case "ADD_ITEM": {
-            const { id, name, price, quantity } = action.payload;
-            const existing = state.items.find((i) => i.id === id);
-
-            if (existing) {
-                // increase quantity
-                return {
-                    items: state.items.map((i) =>
-                        i.id === id ? { ...i, quantity: i.quantity + quantity } : i
-                    ),
-                };
+            if (exists) {
+                return prevCart.map((item) =>
+                    item.id === product.id
+                        ? { ...item, quantity: item.quantity + 1 }
+                        : item
+                );
             }
 
-            return {
-                items: [...state.items, { id, name, price, quantity }],
-            };
-        }
-
-        case "UPDATE_QTY": {
-            const { id, quantity } = action.payload;
-
-            if (quantity <= 0) {
-                return {
-                    items: state.items.filter((i) => i.id !== id),
-                };
-            }
-
-            return {
-                items: state.items.map((i) =>
-                    i.id === id ? { ...i, quantity } : i
-                ),
-            };
-        }
-
-        case "CLEAR":
-            return { items: [] };
-
-        default:
-            return state;
-    }
-}
-
-export const CartProvider = ({ children }: { children: ReactNode }) => {
-    const [state, dispatch] = useReducer(cartReducer, { items: [] });
-
-    const addItem: CartContextValue["addItem"] = (item, quantity = 1) => {
-        dispatch({
-            type: "ADD_ITEM",
-            payload: { ...item, quantity },
+            return [...prevCart, { ...product, quantity: 1 }];
         });
-    };
+    }
 
-    const updateQuantity: CartContextValue["updateQuantity"] = (id, quantity) => {
-        dispatch({ type: "UPDATE_QTY", payload: { id, quantity } });
-    };
+    function increase(productId: string) {
+        setCart((prev) =>
+            prev.map((p) =>
+                p.id === productId ? { ...p, quantity: p.quantity + 1 } : p
+            )
+        );
+    }
 
-    const clear = () => dispatch({ type: "CLEAR" });
+    function decrease(productId: string) {
+        setCart((prev) =>
+            prev
+                .map((p) =>
+                    p.id === productId ? { ...p, quantity: p.quantity - 1 } : p
+                )
+                .filter((p) => p.quantity > 0)
+        );
+    }
 
-    const subtotal = state.items.reduce(
-        (sum, item) => sum + item.price * item.quantity,
+    function clearCart() {
+        setCart([]);
+    }
+
+    const subtotal = cart.reduce(
+        (total, item) => total + item.quantity * item.price,
         0
     );
 
     return (
         <CartContext.Provider
-            value={{ items: state.items, subtotal, addItem, updateQuantity, clear }}
+            value={{
+                cart,
+                addToCart,
+                increase,
+                decrease,
+                clearCart,
+                subtotal,
+            }}
         >
             {children}
         </CartContext.Provider>
     );
-};
+}
 
-export const useCart = () => {
-    const ctx = useContext(CartContext);
-    if (!ctx) {
-        throw new Error("useCart must be used inside <CartProvider>");
-    }
-    return ctx;
-};
+export const useCart = () => useContext(CartContext);
